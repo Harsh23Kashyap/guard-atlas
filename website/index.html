@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="A source-bound Boolean guard review desk related to ROSInfer, separating possible from guaranteed truth."
+    />
+    <title>Guard Atlas · Possible is not guaranteed</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a href="#desk" class="skip">Skip to guard review</a>
+    <header>
+      <a href="#" class="brand">Guard Atlas</a>
+      <nav aria-label="Main">
+        <a href="#study">Study</a
+        ><a href="https://github.com/Harsh23Kashyap/guard-atlas"
+          >Code & evidence</a
+        ><button id="theme">Dark mode</button>
+      </nav>
+    </header>
+    <main>
+      <section class="opening">
+        <div>
+          <p>A study related to Tobias Dürschmid’s ROSInfer work</p>
+          <h1>Possible is<br />not guaranteed.</h1>
+          <p class="lead">
+            Removing a local variable can simplify a guard. It can also hide the
+            difference between a condition that can be true and one that is
+            always true.
+          </p>
+          <a class="primary" href="#desk">Inspect the released example</a>
+        </div>
+        <div class="finding">
+          <h2>What the released data showed</h2>
+          <strong>113 guards</strong>
+          <p>
+            The native projection preserved every “may be true” result in this
+            Boolean subset.
+          </p>
+          <p>
+            <b>One guard</b> lost a may-versus-must distinction if the reduced
+            expression were interpreted as a guarantee.
+          </p>
+          <p class="small">
+            This kernel diagnostic does not establish a robot bug. The reducer
+            is a heuristic, and downstream analysis can filter some guards.
+          </p>
+        </div>
+      </section>
+      <section id="desk" tabindex="-1">
+        <div class="section-title">
+          <div>
+            <h2>Guard review</h2>
+            <p>
+              Inspect the saved expression, its state scope and every Boolean
+              completion.
+            </p>
+          </div>
+          <button id="export" disabled>Export this review</button>
+        </div>
+        <div role="group" aria-label="Evidence source" class="tabs">
+          <button id="released" aria-pressed="true">
+            Released ROS snapshots</button
+          ><button id="authored" aria-pressed="false">
+            Authored stress tests
+          </button>
+        </div>
+        <p id="mode-note">
+          Released guard subset; no end-to-end ROS execution.
+        </p>
+        <div id="released-controls">
+          <label>Component guard<select id="guard"></select></label>
+        </div>
+        <div id="authored-controls" hidden>
+          <label
+            >Authored tree number<input
+              id="tree"
+              type="number"
+              min="1"
+              max="7265"
+              value="1" /></label
+          ><button id="load-tree">Inspect tree</button
+          ><button id="may-example">Show a may-miss example</button
+          ><button id="must-example">Show a must-bound example</button>
+        </div>
+        <p id="status" role="status">Loading saved evidence…</p>
+        <button id="retry" hidden>Retry evidence loading</button>
+        <div id="workspace" hidden>
+          <div class="formulas">
+            <div>
+              <h3>Original guard</h3>
+              <p id="original" class="formula"></p>
+            </div>
+            <div>
+              <h3>Native projection</h3>
+              <p id="native" class="formula"></p>
+            </div>
+          </div>
+          <p id="scope"></p>
+          <div
+            id="states"
+            role="group"
+            aria-label="Retained Boolean state values"
+          ></div>
+          <div class="bounds">
+            <div>
+              <h3>Original bounds</h3>
+              <p id="original-bounds"></p>
+            </div>
+            <div>
+              <h3>Native bounds</h3>
+              <p id="native-bounds"></p>
+            </div>
+          </div>
+          <p id="interpretation" class="interpretation"></p>
+          <div class="witnesses">
+            <div>
+              <h3>An enabling completion</h3>
+              <p id="enable"></p>
+            </div>
+            <div>
+              <h3>A disabling completion</h3>
+              <p id="disable"></p>
+            </div>
+          </div>
+          <button id="trace">Trace the completions</button>
+          <p class="small">
+            A finite explanation of saved Boolean cases; no robot or
+            static-analysis pipeline runs here.
+          </p>
+          <div
+            class="plot-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Completion diagram, horizontally scrollable"
+          >
+            <svg
+              id="diagram"
+              viewBox="0 0 700 210"
+              role="img"
+              aria-labelledby="diagram-title"
+            >
+              <title id="diagram-title">
+                Truth outcomes across Boolean completions
+              </title>
+            </svg>
+          </div>
+          <div
+            class="table-scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Exact Boolean completions"
+          >
+            <table>
+              <caption>
+                Every completion for the selected state
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Assignment</th>
+                  <th scope="col">Original guard</th>
+                  <th scope="col">Reduced guard</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <p id="source"></p>
+        </div>
+      </section>
+      <section id="study">
+        <h2>Read the two results separately</h2>
+        <details>
+          <summary>Released snapshot census</summary>
+          <p>
+            The pinned artifact contains 534 top-level component snapshots. Of
+            their periodic and reactive entries, 585 had no condition and 159
+            were outside the chosen Boolean grammar. The resulting 113 guards
+            cover 127 retained-state valuations; five guards reference a
+            variable outside their inferred state set.
+          </p>
+          <p>
+            Native MAY misses: 0. Native MAY additions: 0. One guard changes its
+            MUST bound if treated as a guarantee. This is a comparison of
+            logical projections, not a newly confirmed robot bug. The
+            state-transition analyzer can discard guards without retained state
+            variables, including the highlighted example.
+          </p>
+        </details>
+        <details>
+          <summary>Authored stress census</summary>
+          <p>
+            The separate 7,265-tree census uses two retained Boolean variables,
+            one hidden variable, constants, negation, AND and OR. Every tree and
+            all input valuations were fixed before execution.
+          </p>
+          <p>
+            Across 29,060 retained-state valuations, native projection missed
+            MAY in 2,576 and added MAY in 56. Its MUST bound was stronger than
+            the original in 3,040 valuations; 2,372 trees changed at least one
+            bound. These generated cases do not estimate prevalence in ROS
+            software.
+          </p>
+        </details>
+        <details>
+          <summary>Method, controls and reproducibility</summary>
+          <p>
+            The native expression classes and reducer ran unchanged at tool
+            commit 0896c1bb2748392ec8f45e096ba02287690bd115. The evaluation
+            artifact is pinned at 66825e189fd841b450c787c82423dc3add047fc1. The
+            harness evaluates serialized ASTs, not the native eval methods.
+          </p>
+          <p>
+            Exact completion enumeration supplies both MAY and MUST and is also
+            the strong control. Agreement is by construction, not evidence of a
+            novel efficient algorithm. A separate bit-vector checker verified
+            every truth vector, bound, witness and aggregate. A fresh complete
+            run reproduced both saved result files byte for byte.
+          </p>
+          <p>
+            The first harness run failed on missing AST wrapper metadata before
+            scoring; the error and correction are retained. No native class or
+            input was changed.
+          </p>
+        </details>
+        <details>
+          <summary>Paper connection and limits</summary>
+          <p>
+            <a
+              href="https://squareslab.github.io/materials/Duerschmid2024ROSInfer.pdf"
+              >ROSInfer (ICSE 2024)</a
+            >
+            infers architecturally relevant component behavior from ROS code.
+            This study explores how consumers can distinguish possible behavior
+            from guaranteed behavior in a finite Boolean projection.
+          </p>
+          <p>
+            Numeric and object guards, message contents, timing, actual
+            reachable states and missed behaviors are outside this diagnostic.
+            Initial values do not constrain the truth tables here. The original
+            handwritten model set was not available in the fetched branch; we do
+            not reproduce its recall or precision. We did not run Docker, ROS,
+            Clang inference or physical robots. No safety or absence-of-bugs
+            certification is implied.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      Harsh Kashyap · Source-linked guard projection study. Required source
+      notices retained in the repository.
+    </footer>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
