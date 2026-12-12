@@ -1,0 +1,6 @@
+build/
+.venv/
+sources/*.pdf
+sources/*.txt
+results/fresh/
+.DS_Store
