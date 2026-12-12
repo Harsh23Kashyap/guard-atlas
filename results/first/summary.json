@@ -1,0 +1,20 @@
+{
+  "released": {
+    "guards": 113,
+    "retained_valuations": 127,
+    "native_may_missed": 0,
+    "native_may_added": 0,
+    "native_must_false_assurance": 1,
+    "native_must_lost": 0,
+    "bounds_changed_guards": 1
+  },
+  "authored": {
+    "guards": 7265,
+    "retained_valuations": 29060,
+    "native_may_missed": 2576,
+    "native_may_added": 56,
+    "native_must_false_assurance": 3040,
+    "native_must_lost": 0,
+    "bounds_changed_guards": 2372
+  }
+}
