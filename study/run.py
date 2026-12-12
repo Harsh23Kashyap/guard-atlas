@@ -5,7 +5,7 @@ pin=json.loads(Path('SOURCE_PIN.json').read_text());source=Path('build/symbolic.
 classes={'SymbolicValueType','SymbolicExpr','BinaryExpr','CompareExpr','NegateExpr','AndExpr','OrExpr','SymbolicValue','SymbolicBool','BoolLiteral','SymbolicVariableReference'}
 tree=ast.parse(source);selected=[n for n in tree.body if isinstance(n,ast.ClassDef) and n.name in classes];assert len(selected)==len(classes)
 module=types.ModuleType('native_guard_classes');sys.modules[module.__name__]=module;ns=module.__dict__;ns.update(abc=abc,enum=enum,t=t,typing=t,attr=attr)
-exec(compile(ast.Module(body=[ast.ImportFrom(module='__future__',names=[ast.alias(name='annotations')],level=0)]+selected,type_ignores=[]),'pinned-expression-classes','exec'),ns)
+exec(compile(ast.fix_missing_locations(ast.Module(body=[ast.ImportFrom(module='__future__',names=[ast.alias(name='annotations')],level=0)]+selected,type_ignores=[])),'pinned-expression-classes','exec'),ns)
 def native(e):
  k=e['kind']
  if k=='bool-literal':return ns['BoolLiteral'](e['literal'])

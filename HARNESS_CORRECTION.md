@@ -1,0 +1,1 @@
+The first execution stopped before constructing any guards or scoring: the synthesized future-import AST node lacked a line-number location. Added Python ast.fix_missing_locations to the extracted module wrapper. Native classes, protocol and inputs are unchanged. Original error retained in results/first-harness-failure.txt; correction committed before first successful scoring.
