@@ -6,7 +6,9 @@ let index,
   state = {},
   request = 0,
   traceIndex = -1,
-  timer;
+  timer,
+  review;
+const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const cache = new Map();
 const assignment = (env) =>
   Object.keys(env).length
@@ -14,10 +16,13 @@ const assignment = (env) =>
         .map(([n, v]) => `${n} = ${v}`)
         .join("; ")
     : "No Boolean variables to assign";
-function stop() {
+function stop(clear = true) {
   clearInterval(timer);
   timer = null;
-  traceIndex = -1;
+  if (clear) traceIndex = -1;
+  $("trace").textContent = motion.matches
+    ? "Next completion"
+    : "Trace the completions";
 }
 async function pack(name) {
   if (cache.has(name)) return cache.get(name);
@@ -43,10 +48,8 @@ function row(values) {
   return tr;
 }
 function render() {
-  const r = inspect(current, state),
-    dark = document.body.classList.contains("dark"),
-    yes = dark ? "#9ad6be" : "#25624e",
-    no = dark ? "#efb0b9" : "#8a3c47";
+  if (!current) return;
+  const r = (review = inspect(current, state));
   $("original").textContent = formula(current.expr);
   $("native").textContent = formula(current.native_guard);
   const hidden = current.all_names.filter(
@@ -58,13 +61,15 @@ function render() {
     ...current.state_names.map((n) => {
       const b = document.createElement("button");
       b.textContent = `${n}: ${state[n]}`;
+      b.dataset.stateName = n;
       b.setAttribute("aria-pressed", String(state[n]));
       b.onclick = () => {
+        if (!current) return;
         stop();
         state[n] = !state[n];
         render();
         [...$("states").children]
-          .find((e) => e.textContent.startsWith(n + ":"))
+          .find((e) => e.dataset.stateName === n)
           .focus();
       };
       return b;
@@ -89,31 +94,115 @@ function render() {
     ? assignment(disable.env)
     : "None: the original guard is true under every completion.";
   $("rows").replaceChildren(
-    ...r.completions.map((c) =>
-      row([assignment(c.env), String(c.original), String(c.native)]),
+    ...r.completions.map((c, i) =>
+      row([
+        `Case ${i + 1}`,
+        assignment(c.env),
+        String(c.original),
+        String(c.native),
+      ]),
     ),
   );
-  const shown = r.completions.slice(0, 8);
-  $("diagram").setAttribute("viewBox", `0 0 700 ${100 + shown.length * 55}`);
-  let svg =
-    '<title id="diagram-title">Original and reduced truth for Boolean completions</title><text x="10" y="26">Completion</text><text x="410" y="26">Original</text><text x="555" y="26">Reduced</text>';
-  shown.forEach((c, i) => {
-    const y = 65 + i * 55;
-    svg += `<g ${traceIndex === i ? 'class="trace-active"' : ""}><path d="M300 ${y - 6}H600" stroke="${dark ? "#7d9aa9" : "#9bafba"}"/><text x="10" y="${y}">Case ${i + 1}${traceIndex === i ? " · inspecting" : ""}</text><circle cx="440" cy="${y - 6}" r="9" fill="${c.original ? yes : no}"/><text x="460" y="${y}">${c.original}</text><circle cx="590" cy="${y - 6}" r="9" fill="${c.native ? yes : no}"/><text x="610" y="${y}">${c.native}</text></g>`;
-  });
-  svg += `<text x="10" y="${90 + shown.length * 55}">${shown.length} of ${r.completions.length} completions shown; exact assignments in the table.</text>`;
-  $("diagram").innerHTML = svg;
+  drawDiagram();
   $("source").textContent =
     mode === "released"
       ? `Released file: results/${current.file}, ${current.category}[${current.index}]. Evaluation pin 66825e189fd841b450c787c82423dc3add047fc1. No end-to-end inference was run here.`
       : `Authored tree ${current.id + 1} of 7,265. Generated stress input; not a naturally observed ROS guard.`;
 }
-async function load() {
+function drawDiagram() {
+  if (!current || !review) return;
+  const shown = review.completions.slice(0, 8),
+    svg = $("diagram"),
+    width = Math.max(220, svg.parentElement.getBoundingClientRect().width);
+  const originalX = Math.min(width * 0.54, width - 126),
+    reducedX = Math.min(width * 0.8, width - 62);
+  svg.setAttribute("viewBox", `0 0 ${width} ${60 + shown.length * 55}`);
+  svg.replaceChildren();
+  const el = (parent, tag, attributes, text) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes))
+      node.setAttribute(key, value);
+    if (text !== undefined) node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  el(
+    svg,
+    "title",
+    { id: "diagram-title" },
+    "Original and reduced truth for the numbered Boolean completions",
+  );
+  for (const [x, title] of [
+    [8, "Completion"],
+    [originalX, "Original"],
+    [reducedX, "Reduced"],
+  ])
+    el(svg, "text", { x, y: 24 }, title);
+  shown.forEach((c, i) => {
+    const y = 60 + i * 55,
+      group = el(svg, "g", {
+        "data-completion": i,
+        class: [
+          traceIndex === i ? "trace-active" : "",
+          c.original !== c.native ? "differs" : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      });
+    el(group, "rect", {
+      x: 1,
+      y: y - 24,
+      width: width - 2,
+      height: 40,
+      rx: 4,
+      class: "row-highlight",
+    });
+    el(group, "text", { x: 8, y }, `Case ${i + 1}`);
+    el(
+      group,
+      "text",
+      { x: 70, y, class: "comparison-mark" },
+      c.original === c.native ? "=" : "≠",
+    );
+    if (originalX > 110)
+      el(group, "line", {
+        x1: 92,
+        x2: originalX - 10,
+        y1: y - 5,
+        y2: y - 5,
+        class: "case-link",
+      });
+    for (const [x, value, key] of [
+      [originalX, c.original, "original"],
+      [reducedX, c.native, "native"],
+    ]) {
+      el(group, "circle", {
+        cx: x + 6,
+        cy: y - 5,
+        r: 5,
+        class: value ? "yes" : "no",
+      });
+      el(group, "text", { x: x + 18, y, "data-truth": key }, String(value));
+    }
+  });
+  $("diagram-note").textContent =
+    `${shown.length} of ${review.completions.length} completions shown. Case numbers match the table; ≠ marks a differing truth value.`;
+  $("trace-note").textContent =
+    traceIndex < 0
+      ? motion.matches
+        ? "Use Next completion to inspect one numbered outcome at a time."
+        : "Trace highlights one numbered completion at a time. Assignments are listed in the table."
+      : `Inspecting completion ${traceIndex + 1} of ${shown.length}${timer ? "; trace running." : "; trace stopped."}`;
+}
+async function load(focusTarget) {
   if (!index) return;
   const ticket = ++request;
   stop();
+  current = undefined;
+  review = undefined;
   $("workspace").hidden = true;
   $("export").disabled = true;
+  $("trace").disabled = true;
   $("retry").hidden = true;
   $("status").textContent = "Checking saved evidence…";
   try {
@@ -137,9 +226,11 @@ async function load() {
     state = Object.fromEntries(c.state_names.map((n) => [n, false]));
     $("workspace").hidden = false;
     $("export").disabled = false;
+    $("trace").disabled = false;
     $("status").textContent =
       `Verified ${mode === "released" ? "released guard" : "authored tree"} ${c.id + 1}. ${c.rows.length} retained-state valuation${c.rows.length === 1 ? "" : "s"} saved.`;
     render();
+    focusTarget?.focus({ preventScroll: true });
     return true;
   } catch (error) {
     if (ticket !== request) return;
@@ -148,7 +239,8 @@ async function load() {
     $("retry").hidden = false;
   }
 }
-function setMode(next) {
+function setMode(next, focusTarget) {
+  if (!index) return;
   mode = next;
   $("released").setAttribute("aria-pressed", String(mode === "released"));
   $("authored").setAttribute("aria-pressed", String(mode === "authored"));
@@ -158,19 +250,19 @@ function setMode(next) {
     mode === "released"
       ? "Released guard subset; native MAY agrees in all 113 guards."
       : "Authored stress tests. Counts here are not ROS prevalence or confirmed robot bugs.";
-  load();
+  return load(focusTarget);
 }
-$("released").onclick = () => setMode("released");
-$("authored").onclick = () => setMode("authored");
-$("guard").onchange = load;
-$("load-tree").onclick = load;
+$("released").onclick = () => setMode("released", $("released"));
+$("authored").onclick = () => setMode("authored", $("authored"));
+$("guard").onchange = () => load($("guard"));
+$("load-tree").onclick = () => load($("load-tree"));
 $("tree").onkeydown = (e) => {
-  if (e.key === "Enter") load();
+  if (e.key === "Enter") load($("tree"));
 };
 $("may-example").onclick = async () => {
-  if (!index) return;
+  if (!index || mode !== "authored") return;
   $("tree").value = index.examples.may_miss + 1;
-  if (!(await load())) return;
+  if (!(await load($("may-example")))) return;
   const witness = current?.rows.find((r) => r.may && !r.native_may);
   if (witness) {
     state = { ...witness.state };
@@ -178,16 +270,17 @@ $("may-example").onclick = async () => {
   }
 };
 $("must-example").onclick = async () => {
-  if (!index) return;
+  if (!index || mode !== "authored") return;
   $("tree").value = index.examples.must_inflation + 1;
-  if (!(await load())) return;
+  if (!(await load($("must-example")))) return;
   const witness = current?.rows.find((r) => r.native_must && !r.must);
   if (witness) {
     state = { ...witness.state };
     render();
   }
 };
-$("retry").onclick = load;
+$("retry").onclick = () =>
+  index ? load(mode === "released" ? $("guard") : $("tree")) : boot($("guard"));
 $("theme").onclick = () => {
   document.body.classList.toggle("dark");
   $("theme").textContent = document.body.classList.contains("dark")
@@ -196,39 +289,48 @@ $("theme").onclick = () => {
   if (current) render();
 };
 $("trace").onclick = () => {
-  stop();
-  const count = Math.min(8, inspect(current, state).completions.length);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    traceIndex = 0;
-    render();
+  if (!current || !review) return;
+  if (timer) {
+    stop(false);
+    drawDiagram();
     return;
   }
-  $("diagram").scrollIntoView({ block: "center" });
+  const count = Math.min(8, review.completions.length);
+  if (motion.matches) {
+    traceIndex = (traceIndex + 1) % count;
+    drawDiagram();
+    return;
+  }
+  stop();
+  $("diagram").scrollIntoView({ block: "center", behavior: "instant" });
   traceIndex = 0;
-  render();
+  $("trace").textContent = "Pause completion trace";
   timer = setInterval(() => {
     traceIndex++;
     if (traceIndex >= count) {
-      stop();
-      render();
-      return;
+      traceIndex = count - 1;
+      stop(false);
     }
-    render();
+    drawDiagram();
   }, 500);
+  drawDiagram();
 };
 new IntersectionObserver((entries) => {
   if (!entries[0].isIntersecting) {
     stop();
-    if (current) render();
+    drawDiagram();
   }
 }).observe($("diagram"));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     stop();
-    if (current) render();
+    drawDiagram();
   }
 });
 $("export").onclick = () => {
+  if (!current || $("export").disabled) return;
+  stop(false);
+  drawDiagram();
   const payload = {
     kind: mode,
     source_pin: "66825e189fd841b450c787c82423dc3add047fc1",
@@ -249,11 +351,20 @@ $("export").onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-async function boot() {
+async function boot(focusTarget) {
   try {
     const response = await fetch("index.json");
     if (!response.ok) throw Error(`Index HTTP ${response.status}`);
-    index = await response.json();
+    const body = await response.arrayBuffer(),
+      hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))]
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("");
+    if (
+      hash !==
+      "fb7505c37932df2ca0b3037722e2ae337ae8b3f2fdcfcf971fcb20d4fc356586"
+    )
+      throw Error("Evidence index hash mismatch");
+    index = JSON.parse(new TextDecoder().decode(body));
     $("guard").replaceChildren(
       ...index.released.map((e) => {
         const option = document.createElement("option");
@@ -263,16 +374,33 @@ async function boot() {
       }),
     );
     $("guard").value = "93";
-    await load();
+    for (const id of [
+      "released",
+      "authored",
+      "guard",
+      "tree",
+      "load-tree",
+      "may-example",
+      "must-example",
+    ])
+      $(id).disabled = false;
+    await load(focusTarget);
   } catch (e) {
     $("status").textContent = `Evidence index unavailable: ${e.message}`;
     $("retry").hidden = false;
-    $("retry").onclick = boot;
   }
 }
 boot();
 
 document.querySelector(".primary").onclick = () => {
   $("guard").value = "93";
-  setMode("released");
+  setMode("released", $("guard"));
 };
+
+motion.addEventListener("change", () => {
+  stop();
+  drawDiagram();
+});
+new ResizeObserver(() => {
+  if (current && !$("workspace").hidden) drawDiagram();
+}).observe($("diagram").parentElement);

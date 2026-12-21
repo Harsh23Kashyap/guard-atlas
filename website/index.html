@@ -7,6 +7,10 @@
       name="description"
       content="A source-bound Boolean guard review desk related to ROSInfer, separating possible from guaranteed truth."
     />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23243c4b%27/%3E%3Cpath d=%27M8 10h16M8 22h16M12 6v8m8 4v8%27 stroke=%27%23e9b28e%27 stroke-width=%273%27/%3E%3C/svg%3E"
+    />
     <title>Guard Atlas · Possible is not guaranteed</title>
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -62,9 +66,9 @@
           <button id="export" disabled>Export this review</button>
         </div>
         <div role="group" aria-label="Evidence source" class="tabs">
-          <button id="released" aria-pressed="true">
+          <button id="released" aria-pressed="true" disabled>
             Released ROS snapshots</button
-          ><button id="authored" aria-pressed="false">
+          ><button id="authored" aria-pressed="false" disabled>
             Authored stress tests
           </button>
         </div>
@@ -72,19 +76,20 @@
           Released guard subset; no end-to-end ROS execution.
         </p>
         <div id="released-controls">
-          <label>Component guard<select id="guard"></select></label>
+          <label>Component guard<select id="guard" disabled></select></label>
         </div>
         <div id="authored-controls" hidden>
           <label
             >Authored tree number<input
               id="tree"
+              disabled
               type="number"
               min="1"
               max="7265"
               value="1" /></label
-          ><button id="load-tree">Inspect tree</button
-          ><button id="may-example">Show a may-miss example</button
-          ><button id="must-example">Show a must-bound example</button>
+          ><button id="load-tree" disabled>Inspect tree</button
+          ><button id="may-example" disabled>Show a may-miss example</button
+          ><button id="must-example" disabled>Show a must-bound example</button>
         </div>
         <p id="status" role="status">Loading saved evidence…</p>
         <button id="retry" hidden>Retry evidence loading</button>
@@ -126,7 +131,9 @@
               <p id="disable"></p>
             </div>
           </div>
-          <button id="trace">Trace the completions</button>
+          <button id="trace" disabled aria-describedby="trace-note">
+            Trace the completions
+          </button>
           <p class="small">
             A finite explanation of saved Boolean cases; no robot or
             static-analysis pipeline runs here.
@@ -135,19 +142,22 @@
             class="plot-scroll"
             tabindex="0"
             role="region"
-            aria-label="Completion diagram, horizontally scrollable"
+            aria-label="Numbered Boolean completion comparison"
           >
             <svg
               id="diagram"
               viewBox="0 0 700 210"
               role="img"
               aria-labelledby="diagram-title"
+              aria-describedby="diagram-note"
             >
               <title id="diagram-title">
                 Truth outcomes across Boolean completions
               </title>
             </svg>
           </div>
+          <p id="diagram-note" class="small"></p>
+          <p id="trace-note" role="status" class="small"></p>
           <div
             class="table-scroll"
             tabindex="0"
@@ -160,6 +170,7 @@
               </caption>
               <thead>
                 <tr>
+                  <th scope="col">Completion</th>
                   <th scope="col">Assignment</th>
                   <th scope="col">Original guard</th>
                   <th scope="col">Reduced guard</th>
@@ -168,7 +179,10 @@
               <tbody id="rows"></tbody>
             </table>
           </div>
-          <p id="source"></p>
+          <details class="source-details">
+            <summary>Source snapshot and scope</summary>
+            <p id="source"></p>
+          </details>
         </div>
       </section>
       <section id="study">
@@ -250,8 +264,8 @@
       </section>
     </main>
     <footer>
-      Harsh Kashyap · Source-linked guard projection study. Required source
-      notices retained in the repository.
+      Harsh Kashyap · Boolean guard study. Required source notices retained in
+      the repository.
     </footer>
     <script type="module" src="app.js"></script>
   </body>

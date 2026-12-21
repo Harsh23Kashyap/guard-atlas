@@ -143,7 +143,8 @@ h1 {
 .finding {
   background: var(--wash);
   padding: 32px;
-  border-radius: 12px 45px 12px 12px;
+  border-radius: 12px;
+  border-left: 3px solid var(--accent);
 }
 .finding strong {
   font-size: 46px;
@@ -271,7 +272,6 @@ select {
 svg {
   display: block;
   width: 100%;
-  min-width: 650px;
 }
 svg text {
   fill: var(--ink);
@@ -279,17 +279,6 @@ svg text {
     16px Chivo,
     Verdana,
     sans-serif;
-}
-.trace-active {
-  animation: trace-glow 0.35s ease-out 1;
-}
-@keyframes trace-glow {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
 }
 table {
   border-collapse: collapse;
@@ -426,4 +415,60 @@ footer {
     animation: none !important;
     transform: none !important;
   }
+}
+
+#diagram {
+  min-width: 0;
+}
+#diagram text {
+  font-size: 14px;
+}
+#diagram .row-highlight {
+  fill: none;
+  stroke: none;
+}
+#diagram .trace-active .row-highlight {
+  fill: var(--wash);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+#diagram .yes {
+  fill: var(--yes);
+}
+#diagram .no {
+  fill: var(--no);
+}
+button,
+select,
+input {
+  border-color: var(--muted);
+}
+caption {
+  white-space: normal;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  .primary {
+    transition: transform 120ms ease;
+  }
+  button:not(:disabled):hover,
+  .primary:hover {
+    transform: translateY(-1px);
+  }
+  button:not(:disabled):active,
+  .primary:active {
+    transform: translateY(0);
+  }
+}
+
+#diagram .differs .row-highlight {
+  fill: var(--wash);
+}
+#diagram .comparison-mark {
+  fill: var(--accent);
+}
+#diagram .case-link {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
 }
