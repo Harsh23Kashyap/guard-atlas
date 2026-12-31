@@ -472,3 +472,24 @@ caption {
   stroke-width: 1;
   stroke-dasharray: 3 4;
 }
+
+@media (max-width: 400px) {
+  .opening > div, .opening h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 400px) {
+  #study h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 400px) {
+  #study summary {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

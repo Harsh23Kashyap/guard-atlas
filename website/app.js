@@ -203,7 +203,7 @@ async function load(focusTarget) {
   $("workspace").hidden = true;
   $("export").disabled = true;
   $("trace").disabled = true;
-  $("retry").hidden = true;
+  if ($("retry").getAttribute("aria-disabled") !== "true") $("retry").hidden = true;
   $("status").textContent = "Checking saved evidence…";
   try {
     let c;
@@ -279,8 +279,21 @@ $("must-example").onclick = async () => {
     render();
   }
 };
-$("retry").onclick = () =>
-  index ? load(mode === "released" ? $("guard") : $("tree")) : boot($("guard"));
+$("retry").onclick = async () => {
+  const retry = $("retry");
+  if (retry.getAttribute("aria-disabled") === "true") return;
+  retry.setAttribute("aria-disabled", "true");
+  try {
+    if (index) await load();
+    else await boot();
+    if (current) {
+      if (document.activeElement === retry) (mode === "released" ? $("guard") : $("tree"))?.focus({ preventScroll: true });
+      $("retry").hidden = true;
+    }
+  } finally {
+    retry.removeAttribute("aria-disabled");
+  }
+};
 $("theme").onclick = () => {
   document.body.classList.toggle("dark");
   $("theme").textContent = document.body.classList.contains("dark")
@@ -401,6 +414,12 @@ motion.addEventListener("change", () => {
   stop();
   drawDiagram();
 });
-new ResizeObserver(() => {
-  if (current && !$("workspace").hidden) drawDiagram();
+let diagramWidth;
+new ResizeObserver(([entry]) => {
+  const width = entry.contentRect.width;
+  if (width === diagramWidth) return;
+  diagramWidth = width;
+  requestAnimationFrame(() => {
+    if (current && !$("workspace").hidden) drawDiagram();
+  });
 }).observe($("diagram").parentElement);
